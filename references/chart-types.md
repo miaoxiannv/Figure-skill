@@ -292,16 +292,103 @@ and how many genes lack an adjusted P and are therefore not shown.
 
 ---
 
-## Forest / effect-size plot
+## Forest / effect-size plot (Nature house style)
+
+**Standard name:** forest plot (cis-MR, Cox, or meta-analysis effect-size summary).
+**Locked house style (user-approved 2026-12-13 — apply as-is, do not re-derive per
+figure).** Modeled on flagship *Nature* cis-MR panels (e.g. PMC13391353 Fig. 4b,d)
+and *Nature Medicine* hazard-ratio panels (e.g. PMC11405266 Fig. 5): capless
+horizontal 95% CI whiskers, filled vs hollow circles for significance, alternating
+light-gray row bands, left+bottom spines, and a slim right-aligned `P` column only
+(no wide `Beta/OR [95% CI]` text wall squeezing the canvas).
+
+`cnsplots.forestplot` accepts only fitted regression model objects; for precomputed
+summary-level estimates (cis-MR, meta-analysis, multi-outcome Cox tables), drawing
+on a bare matplotlib axes with the mandatory Arial-7 pt rcParams block is sanctioned
+here, exactly like the heatmap and volcano house styles.
+
+### Encoding spec (locked — do not re-derive per figure)
+
+| Element | Encoding | Rule |
+|---|---|---|
+| Canvas | Nature single column `88.9 mm` (`252 px`) | compact enough for one column; stack two axes only when continuous (Beta, null = 0) and binary (OR/HR, log x-scale, null = 1) outcomes share one target |
+| Whiskers | 95% CI horizontal bar (`0.95 pt`) | **capless** (`ax.hlines`, never `capsize > 0` vertical end-caps) |
+| Markers | `3.6 pt` circle (`marker="o"`) | `P < 0.05`: **filled** — Okabe-Ito blue `#0072B2` (`< null`, protective) or vermillion `#D55E00` (`> null`, risk); `P >= 0.05`: **hollow** (`mfc="white"`, `#595959` edge) |
+| Row guides | alternating `#F2F2F2` zebra bands | `ax.axhspan(y - 0.5, y + 0.5, zorder=0)` on odd rows; no gridlines |
+| Null line | solid vertical line (`#4D4D4D`, `0.65 pt`) | `0` for linear Beta; `1` for log-scaled OR / HR |
+| Right column | slim `P` column only | right-aligned Arial 7 pt, bold + colored when `P < 0.05`; **never** cram a wide `Beta/OR [95% CI]` text table onto the figure — export exact estimates & 95% CIs to the companion Source Data CSV |
+| Axes | left + bottom spines (`0.7 pt`) | y-ticks carry outcome labels; pure Arial 7 pt everywhere, ASCII-only strings |
 
 ```python
-# prefer the dedicated cnsplots forest-plot function; fallback on the returned axes:
-ax.errorbar(effect, y=labels, xerr=[lo, hi], fmt="o", ms=3,
-            color=OKABE_ITO["blue"], ecolor="0.3", elinewidth=0.7, capsize=1.5)
-ax.axvline(0, lw=0.5, color="0.6")
+# Forest plot (Nature house style) — precomputed cis-MR / Cox / meta-analysis summary
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+mpl.rcParams.update({                    # mandatory style block (references/api.md)
+    "font.family": "sans-serif", "font.sans-serif": ["Arial"],
+    "mathtext.fontset": "custom", "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic", "mathtext.bf": "Arial:bold",
+    "pdf.fonttype": 42, "font.size": 7,
+    "axes.labelsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "axes.linewidth": 0.7, "xtick.major.width": 0.7, "ytick.major.width": 0.7,
+    "figure.facecolor": "white", "axes.facecolor": "white",
+})
+
+BLUE, VERMILLION, GRAY_NULL, ZEBRA, INK = "#0072B2", "#D55E00", "#595959", "#F2F2F2", "#1A1A1A"
+
+def draw_nature_forest(ax, df, *, is_ratio=False, title="", xlabel=""):
+    """df columns: label, est, lo, hi, pval (estimates from statsmodels/lifelines/MR)."""
+    n = len(df)
+    ys = np.arange(n)[::-1]
+    null_val = 1.0 if is_ratio else 0.0
+    if is_ratio:
+        ax.set_xscale("log")
+        ax.xaxis.set_minor_locator(mpl.ticker.NullLocator())
+
+    for idx, y in enumerate(ys):
+        if idx % 2 == 1:
+            ax.axhspan(y - 0.5, y + 0.5, facecolor=ZEBRA, edgecolor="none", zorder=0)
+    ax.axvline(null_val, color="#4D4D4D", linestyle="-", linewidth=0.65, zorder=1)
+
+    trans = mpl.transforms.blended_transform_factory(ax.transAxes, ax.transData)
+    for y, (_, r) in zip(ys, df.iterrows()):
+        sig = r["pval"] < 0.05
+        if sig and r["est"] < null_val:
+            col, mfc, tcol = BLUE, BLUE, BLUE
+        elif sig:
+            col, mfc, tcol = VERMILLION, VERMILLION, VERMILLION
+        else:
+            col, mfc, tcol = GRAY_NULL, "white", INK
+        ax.hlines(y, r["lo"], r["hi"], colors=col, linewidths=0.95, zorder=2)
+        ax.plot(r["est"], y, marker="o", ms=3.6, mfc=mfc, mec=col, mew=0.85, ls="None", zorder=3)
+        p_str = f"{r['pval']:.2e}" if r["pval"] < 0.001 else (f"{r['pval']:.3f}" if r["pval"] < 0.1 else f"{r['pval']:.2f}")
+        ax.text(1.21, y, p_str, transform=trans, ha="right", va="center",
+                fontsize=7, color=tcol, fontweight="bold" if sig else "normal")
+
+    if title:
+        ax.text(0.0, 1.04, title, transform=ax.transAxes, ha="left", va="bottom",
+                fontsize=7, fontweight="bold", color=INK)
+    ax.text(1.21, 1.04, "P", transform=ax.transAxes, ha="right", va="bottom",
+            fontsize=7, fontweight="bold", fontstyle="italic", color=INK)
+    ax.set_ylim(-0.55, n - 0.45)
+    ax.set_yticks(ys)
+    ax.set_yticklabels(df["label"].tolist(), fontsize=7, color=INK)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(axis="both", labelsize=7, length=2.6, width=0.7, pad=2.5)
+    ax.set_xlabel(xlabel, fontsize=7, labelpad=3)
 ```
 
-Effect sizes and CIs from `statsmodels` / `pingouin`, never hand-computed.
+```bash
+python scripts/figure_qa.py verify 顺式MR森林图.pdf --width-mm 88.9
+python scripts/figure_qa.py preview 顺式MR森林图.pdf
+python scripts/figure_qa.py audit-text 顺式MR森林图.pdf
+```
+
+- Effect sizes and CIs must come from `statsmodels` / `lifelines` / `pingouin` / archived MR tables, never hand-computed.
+- **Caption must state:** estimator (e.g. Wald ratio / IVW / Cox PH), exposure unit, sample size N, CI level (95%), significance criterion (`P < 0.05` filled vs hollow), and note that exact point estimates and 95% CIs are provided in Source Data.
 
 ## Proportions / composition
 

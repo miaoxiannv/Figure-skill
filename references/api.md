@@ -223,6 +223,7 @@ NEUTRALS = {
 | GO radial network (concentric rings) | matplotlib circles + `FancyArrowPatch` per the locked recipe in `references/chart-types.md` (centre anchor / group ring / gene ring; deterministic, no seed) | re-deriving the ring geometry per figure; hard-coded `s=168` gene dots; >10 inner circles; using this where a cnetplot was asked for |
 | GO/KEGG enrichment dotplot | matplotlib scatter per the locked Immunity-style recipe in `references/chart-types.md` (compact corner legend) | oversized gray legends; diverging red-blue scales for P values |
 | Volcano | matplotlib scatter per the locked Immunity-style recipe in `references/chart-types.md` (Okabe-Ito up/down colors, capped y, flank label slots) | red-green up/down pairs; uncapped outlier axes; ggplot default themes |
+| Forest / effect-size plot | `cns.forestplot` for fitted models, or matplotlib capless whiskers per the locked Nature-style recipe in `references/chart-types.md` (filled/hollow dots, zebra bands, slim `P` column) | capped error bars (`capsize > 0`); wide `Beta/OR [95% CI]` text walls squeezing the plot |
 | GSEA running-enrichment curve | GseaVis (R) via `scripts/render_gseavis.R` — the one sanctioned R render (see `references/chart-types.md`) | hand-rolled matplotlib GSEA curves; gseapy default styling; unwindowed rank panels |
 | Dimensionality reduction | `scanpy` / `sklearn.manifold` | custom SVD-for-plot hacks |
 | Statistics | `scipy.stats`, `statsmodels`, `pingouin`; on-figure marks via cnsplots `pairs=` | hand-written t-test/p-values |
