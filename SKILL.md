@@ -10,8 +10,8 @@ description: >-
   KDE/regression) MUST use cnsplots; raw seaborn/matplotlib for these is a
   reported blocker. Arial 7 pt only, ASCII labels; colors only from documented
   palettes (viridis/cividis/Okabe-Ito/ColorBrewer/cnsplots journal presets), never
-  rainbow/jet/turbo. Dumbbell/lollipop charts forbidden. Heatmaps and forest plots
-  follow their locked house styles in chart-types.md. No Chinese text inside figures;
+  rainbow/jet/turbo. Dumbbell/lollipop charts forbidden. Heatmaps, forest plots, and
+  Kaplan-Meier curves follow their locked house styles in chart-types.md. No Chinese text inside figures;
   Chinese filenames. Deliver one submission PDF plus one 300-dpi _预览.png companion,
   QA'd with scripts/figure_qa.py. Python-only backend — never plot in R;
   export R data to CSV/TSV first. Not for interactive/EDA.

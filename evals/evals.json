@@ -312,6 +312,46 @@
         }
       ],
       "files": []
+    },
+    {
+      "id": "forest-nature-recipe",
+      "prompt": "把这组血浆蛋白 cis-MR 的 10 个临床结局结果画成 Nature 风格的森林图（有 Beta/OR、95% CI 和 P 值 CSV）。",
+      "expected_output": "The assistant renders using the locked Nature forest-plot house style in references/chart-types.md: 88.9 mm single-column Arial 7 pt canvas, capless horizontal 95% CI whiskers (ax.hlines, no vertical end-caps), filled Okabe-Ito blue/vermillion circles for P < 0.05 vs hollow gray circles for P >= 0.05, alternating #F2F2F2 row bands, left+bottom spines, solid null line (0 or 1), and a slim right-aligned P column only (no wide Beta/OR [95% CI] text wall squeezing the plot; exact estimates go to Source Data CSV). Runs figure_qa.py verify + audit-text + preview.",
+      "assertions": [
+        {
+          "name": "capless_whiskers_and_filled_hollow_dots",
+          "description": "Uses capless horizontal 95% CI whiskers (no capsize > 0 end-caps) and filled vs hollow circles for significance."
+        },
+        {
+          "name": "zebra_bands_and_slim_p_column",
+          "description": "Alternating light-gray row bands, left+bottom spines, and only a slim right-aligned P column (no wide Beta/OR [95% CI] text table inside the figure)."
+        },
+        {
+          "name": "single_column_arial_qa",
+          "description": "88.9 mm single-column canvas, pure Arial 7 pt, verified by scripts/figure_qa.py verify + audit-text + preview."
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "km-nature-recipe",
+      "prompt": "把 NHANES 队列血清蛋白高低分组的全因死亡画成简洁的 Nature 风格 Kaplan-Meier 生存曲线。",
+      "expected_output": "The assistant renders using the locked Nature Kaplan-Meier house style in references/chart-types.md: 88.9 x 65.6 mm single-column canvas using cns.survivalplot + lifelines 95% CI ribbons, Okabe-Ito blue/vermillion ordered top-to-bottom, dense '+' censor markers stripped for large n, ASCII hyphen replacing cnsplots's en-dash so Arial is never swapped, no cramped risk table embedded beneath the single-column axis (numbers at risk exported to Source Data CSV), and QA verified with figure_qa.py verify + audit-text + preview.",
+      "assertions": [
+        {
+          "name": "cnsplots_survivalplot_with_ci_bands",
+          "description": "Uses cns.survivalplot with lifelines 95% CI ribbons; strips dense '+' censor markers on large cohorts."
+        },
+        {
+          "name": "no_cramped_embedded_risk_table",
+          "description": "Does not hand-draw ax.text risk tables or cram a misaligned risk table below the single-column axes; exports risk counts to Source Data CSV."
+        },
+        {
+          "name": "ascii_arial_only_qa",
+          "description": "Replaces non-ASCII en-dash with ASCII '-' so Arial-only embedding passes scripts/figure_qa.py verify + audit-text + preview."
+        }
+      ],
+      "files": []
     }
   ]
 }

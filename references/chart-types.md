@@ -390,6 +390,109 @@ python scripts/figure_qa.py audit-text 顺式MR森林图.pdf
 - Effect sizes and CIs must come from `statsmodels` / `lifelines` / `pingouin` / archived MR tables, never hand-computed.
 - **Caption must state:** estimator (e.g. Wald ratio / IVW / Cox PH), exposure unit, sample size N, CI level (95%), significance criterion (`P < 0.05` filled vs hollow), and note that exact point estimates and 95% CIs are provided in Source Data.
 
+---
+
+## Kaplan-Meier survival curve (Nature house style)
+
+**Standard name:** Kaplan-Meier survival curve (cohort / clinical time-to-event analysis).
+**Locked house style (user-approved 2026-12-13 — apply as-is, do not re-derive per
+figure).** Modeled on *Nature Aging* (e.g. PMC11333290 Fig. 2d–e, 5e, 6e–j) and
+*Nature Medicine* (e.g. PMC11405266 Fig. 4) population-cohort survival panels:
+pure single-column `cns.survivalplot` step curves with soft 95% CI ribbons,
+no cramped risk table squeezed beneath the single-column x-axis (export numbers
+at risk to the companion Source Data CSV), clean two-group stratification when
+finer quantiles collapse together, and pure Arial 7 pt everywhere.
+
+### Encoding spec (locked — do not re-derive per figure)
+
+| Element | Encoding | Rule |
+|---|---|---|
+| Canvas | Nature single column `88.9 × 65.6 mm` (`252 × 186 px`) | clean 4:3 clinical aspect; do not crush the curve height to make room for an embedded risk table |
+| Curves | `cns.survivalplot` (`1.25 pt` step lines) | Okabe-Ito categorical order matching top-to-bottom survival order (e.g. `#0072B2` High on top, `#D55E00` Low below); strip dense `+` censor markers when `n > 500` so curves stay crisp |
+| Uncertainty | 95% CI shaded band (`alpha=0.15`, `linewidth=0`) | from `lifelines.KaplanMeierFitter.confidence_interval_`, stepped (`step="post"`) |
+| Statistics | lower-left 2-line block (`Log-rank P` + `HR (95% CI)`) | computed by `cns.survivalplot`; replace non-ASCII en-dash (`\u2013`) with ASCII `-` so Arial is never swapped to DejaVuSans |
+| Legend | frameless lower-right (or open corner), comma-formatted `n` | e.g. `High (n = 5,825)` / `Low (n = 5,640)` ordered top-to-bottom to match the curves |
+| Risk table | **excluded from single-column figure** | export exact counts at each x-tick to companion `*_risk_table.csv` (Source Data); never hand-draw risk tables with `ax.text` or let `lifelines.add_at_risk_counts` right-align headers awkwardly under single-column axes |
+| Axes | left + bottom spines (`0.7 pt`), white background | y-axis may zoom cleanly (e.g. `0.70–1.01`) when survival stays high; pure Arial 7 pt (4.9 pt mathtext superscript allowed) |
+
+```python
+# Kaplan-Meier survival curve (Nature house style) — cnsplots.survivalplot + lifelines CI
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import cnsplots as cns
+from lifelines import KaplanMeierFitter
+
+PALETTE = ["#0072B2", "#D55E00"]   # Okabe-Ito: High (top) = blue, Low (bottom) = vermillion
+GROUPS = ["High", "Low"]
+
+cns.settings.font_sans_serif = ["Arial"]
+cns.settings.savefig_bbox = "standard"
+cns.settings.savefig_transparent = False
+cns.settings.axes_linewidth = 0.7
+cns.settings.pvalue_fontsize = 7
+cns.settings.legend_fontsize = 7
+cns.figure(width=252, height=186, color_cycle=PALETTE)   # 88.9 x 65.6 mm single column
+mpl.rcParams.update({
+    "font.family": "sans-serif", "font.sans-serif": ["Arial"],
+    "mathtext.fontset": "custom", "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic", "mathtext.bf": "Arial:bold",
+    "pdf.fonttype": 42, "font.size": 7,
+    "axes.labelsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "legend.fontsize": 7, "axes.linewidth": 0.7,
+    "xtick.major.width": 0.7, "ytick.major.width": 0.7,
+    "figure.facecolor": "white", "axes.facecolor": "white",
+})
+
+ax = cns.survivalplot(
+    data=df, duration="time_years", event="event",
+    hue="group", hue_order=GROUPS, time_label="Follow-up (years)",
+    overall_test="logrank", pairs=[("Low", "High")],
+    show_hazard_ratio=True, pvalue_loc="lower left",
+)
+
+# Strip dense '+' censor markers on large cohorts (n > 500) and style step curves
+step_lines = []
+for line in list(ax.get_lines()):
+    if line.get_linestyle() == "None" or line.get_marker() == "+":
+        line.remove()
+    else:
+        step_lines.append(line)
+for line, color in zip(step_lines, PALETTE):
+    line.set_marker(""); line.set_linewidth(1.25); line.set_color(color); line.set_zorder(3)
+
+# Add 95% CI ribbons from lifelines
+for grp, color in zip(GROUPS, PALETTE):
+    sub = df.loc[df["group"] == grp]
+    kmf = KaplanMeierFitter().fit(sub["time_years"], event_observed=sub["event"], label=grp)
+    ci = kmf.confidence_interval_
+    ax.fill_between(kmf.timeline, ci.iloc[:, 0], ci.iloc[:, 1],
+                    step="post", color=color, alpha=0.15, lw=0, zorder=1)
+
+# Clean ASCII stat block (replace cnsplots en-dash \u2013 so Arial is never swapped)
+for txt in ax.texts:
+    s = txt.get_text().replace("\u2013", "-")
+    lines = [ln.strip() for ln in s.splitlines() if ln.strip()]
+    p_ln = next((ln for ln in lines if ln.startswith("Log-rank")), "")
+    hr_ln = next((ln for ln in lines if ln.startswith("HR =")), "")
+    ci_ln = next((ln for ln in lines if ln.startswith("95% CI")), "").replace("95% CI", "").strip()
+    if p_ln and hr_ln and ci_ln:
+        txt.set_text(f"{p_ln}\n{hr_ln} ({ci_ln})")
+    txt.set_fontsize(7); txt.set_fontfamily("Arial")
+
+labels = [f"{g} (n = {int((df['group'] == g).sum()):,})" for g in GROUPS]
+ax.legend(handles=step_lines, labels=labels, loc="lower right", frameon=False, fontsize=7)
+plt.gcf().tight_layout(pad=0.4)
+cns.savefig("高低分组全因死亡生存曲线.pdf")
+```
+
+```bash
+python scripts/figure_qa.py verify 高低分组全因死亡生存曲线.pdf --width-mm 88.9
+python scripts/figure_qa.py preview 高低分组全因死亡生存曲线.pdf
+python scripts/figure_qa.py audit-text 高低分组全因死亡生存曲线.pdf
+```
+
+**Caption must state:** stratification cutpoint (e.g. cohort median), sample size and event count per group, whether estimates are unadjusted/unweighted vs survey-weighted, test names (two-sided log-rank and unadjusted Cox PH HR with 95% CI), shaded band meaning (95% CI), and note that numbers at risk at each time point are provided in Source Data.
+
 ## Proportions / composition
 
 Single stacked bar or 100% bar via the cnsplots stacked-bar function

@@ -12,7 +12,7 @@ The workflow skeleton — figure contract before plotting, the blocking backend 
 
 Publication guidelines from leading journals converge on the same editorial ideal: a figure should be a minimal, self-contained visual argument that survives reproduction — grayscale printing, colour-vision deficiency, and reduction to column width. In practice, figures produced ad hoc routinely violate these constraints: composite panels that bury single claims, mixed font families, rainbow palettes, hand-drawn annotation, and raster exports with non-editable text.
 
-`nature-figure-pdf` addresses this by encoding the guidelines as an executable workflow. Each figure is specified by a *contract* (core message, journal target, canvas, chart type, colour map, statistics, filename) before any code runs; the render then follows one of seven **locked house recipes** — fully specified encodings with validated scripts — and the export is gated by an automated audit (`scripts/figure_qa.py`) that verifies page geometry, embedded fonts at any nesting depth, uniform text size, and colour availability.
+`nature-figure-pdf` addresses this by encoding the guidelines as an executable workflow. Each figure is specified by a *contract* (core message, journal target, canvas, chart type, colour map, statistics, filename) before any code runs; the render then follows one of eight **locked house recipes** — fully specified encodings with validated scripts — and the export is gated by an automated audit (`scripts/figure_qa.py`) that verifies page geometry, embedded fonts at any nesting depth, uniform text size, and colour availability.
 
 ## 2. Design principles
 
@@ -28,7 +28,7 @@ Publication guidelines from leading journals converge on the same editorial idea
 
 ## 3. Locked house styles
 
-Seven figure classes are governed by fully specified encodings — colour ramps, panel windows, label strategies and canvas geometry are fixed, so identical inputs reproduce identical figures.
+Eight figure classes are governed by fully specified encodings — colour ramps, panel windows, label strategies and canvas geometry are fixed, so identical inputs reproduce identical figures.
 
 | Recipe | Reference convention | Entry point |
 |---|---|---|
@@ -38,6 +38,7 @@ Seven figure classes are governed by fully specified encodings — colour ramps,
 | GO/KEGG enrichment dotplot (Immunity style) | significance-sorted rows, percent gene ratio, data-coloured size key | `references/chart-types.md` |
 | Volcano plot (Immunity style) | grey null / blue down / vermillion up, dashed thresholds, capped ordinate | `references/chart-types.md` |
 | Forest / effect-size plot (Nature style) | capless 95% CI whiskers, filled/hollow dots, zebra row bands, slim `P` column | `references/chart-types.md` |
+| Kaplan–Meier survival curve (Nature style) | `cns.survivalplot` + 95% CI ribbons, no cramped risk table, risk counts in Source Data | `references/chart-types.md` |
 | GSEA running-enrichment curve (GseaVis) | monochrome lightness-ramp curve, pure RdBu 11-class data ramp, windowed panels | `scripts/render_gseavis.R` |
 
 Two blocking gates precede any render: the backend rule (Python-only, one R exception) and the cnsplots mandate for basic chart types. Details: `references/backend-selection.md`.
@@ -92,7 +93,7 @@ The skill folder is stateless — updating replaces only its files; the R librar
 - `verify` asserts one page, Arial-only embedded fonts at any nesting depth (including Form XObjects), and exact physical width (±0.3 mm)
 - `audit-text` scans the content stream: every text run is 7 pt (mathtext sub/superscripts 0.7×; heatmap colourbar 5.5 pt by exemption), and outlined text fails
 - Deliverables are deterministic: fixed layout seeds (cnetplot), seeded simulation, and recorded palette/limit/normalisation metadata in the caption record
-- 16 behavioural evaluations (`evals/evals.json`) pin the doctrine: backend exclusivity, one-message splitting, language policy, palette provenance, cnsplots mandate, locked house styles
+- 19 behavioural evaluations (`evals/evals.json`) pin the doctrine: backend exclusivity, one-message splitting, language policy, palette provenance, cnsplots mandate, locked house styles
 
 ## 8. Repository structure
 
